@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.5.2] - 2026-12-07
+
+Fixes a filelock advisory and updates the exchange rate and benchmark tooling.
+
+### Fixes
+
+- filelock 4.2.4 → 4.3.0 fixes GHSA-jcf5-mpj4-xfg8, GHSA-gvhc-qmqx-22pq and GHSA-69rv-9gxw-r2jh.
+- Update Pricing opens its pull request again. The step failed because the repository did not let Actions create pull requests.
+- The tenancy notes for OVHcloud, OCI and UpCloud moved from `config/instances.yaml` to the configuration docs, since the pricing script drops YAML comments when it rewrites the file.
+- EUR/USD rate 1.1133 → 1.0865 (ECB, 2026-12-07); instance prices are unchanged.
+
+### Testing
+
+- The standard profile ran end to end on Hetzner with seven of eight instances; CX33 had no capacity in fsn1 and was left out. The other providers were not benchmarked.
+
+### Dependencies
+
+- Terraform 1.17.0 → 1.17.2, Ansible 14.5.0 → 15.0.0 and hcloud CLI 1.61.0 → 1.70.2 in the workflows.
+- react-chartjs-2 5.3.1 → 6.0.0 (ESM only), chart.js 4.6.1 → 4.6.2, vite 8.3.5 → 8.4.1.
+- boto3 1.44.18, numpy 2.5.5, pandas 3.1.2, pyyaml 6.0.4.
+
 ## [v2.5.1] - 2026-11-06
 
 ### Fixes
