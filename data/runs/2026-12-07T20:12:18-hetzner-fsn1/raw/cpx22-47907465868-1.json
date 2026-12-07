@@ -1,0 +1,48 @@
+{
+  "run_id": "47907465868-1",
+  "hostname": "cloud-bench-hetzner-cpx22-47907465868-1",
+  "timestamp": "2026-12-07T20:12:01Z",
+  "benchmark_runs": 5,
+  "aggregation": "median",
+  "profile": "standard",
+  "system": {
+    "schema_version": "2.0",
+    "provider": "hetzner",
+    "instance_type": "cpx22",
+    "timestamp": "2026-12-07T20:08:22Z",
+    "provider_attributes": {
+      "arch": "x86_64",
+      "os": "Ubuntu 24.04",
+      "kernel": "6.8.0-155-generic",
+      "vcpu": 2,
+      "memory_mb": 3814,
+      "hostname": "cloud-bench-hetzner-cpx22-47907465868-1"
+    },
+    "benchmark_config": {
+      "runs": 5,
+      "aggregation": "median",
+      "profile": "standard",
+      "cpu_time_seconds": 0,
+      "disk_runtime_seconds": 20
+    }
+  },
+  "cpu": {
+    "test": "sysbench-cpu",
+    "runs": 5,
+    "single_thread_events": 1499.75,
+    "multi_thread_events": 3146.87,
+    "threads": 2
+  },
+  "memory": {
+    "test": "sysbench-memory",
+    "runs": 5,
+    "read_mib_per_sec": 13748.26,
+    "write_mib_per_sec": 9875.88,
+    "total_throughput_mib": 23624.14
+  },
+  "disk": {
+    "test": "fio-randread",
+    "runs": 5,
+    "read_iops": 52787.756746
+  }
+}

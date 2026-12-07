@@ -1,0 +1,299 @@
+{
+  "schema_version": "2.0",
+  "metadata": {
+    "generated_at": "2026-12-07T20:12:17.888292",
+    "run_count": 7,
+    "currency": "EUR",
+    "provider": "hetzner",
+    "region": "fsn1",
+    "profile": "standard",
+    "exchange_rates": {
+      "eur_to_usd": 1.0865,
+      "usd_to_eur": 0.9204,
+      "last_updated": "2026-12-07",
+      "source": "Frankfurter API (ECB data)"
+    }
+  },
+  "instances": [
+    {
+      "id": "CCX23",
+      "name": "CCX23 (X86)",
+      "scores": {
+        "single_core": 100.0,
+        "multi_core": 60.4,
+        "memory": 99.3,
+        "disk": 100.0,
+        "overall": 91.8,
+        "overall_no_disk": 89.1
+      },
+      "value": 0.92,
+      "value_no_disk": 1.02,
+      "metrics": {
+        "cpu_single_raw": 1689.14,
+        "cpu_multi_raw": 3583.08,
+        "mem_read_raw": 25061.88,
+        "mem_write_raw": 17087.07,
+        "mem_throughput_raw": 42148.95,
+        "disk_iops_raw": 121814.126394
+      },
+      "pricing": {
+        "hourly": 0.1402,
+        "monthly": 87.49
+      },
+      "specs": {
+        "vcpu": 4,
+        "ram_gb": 16,
+        "disk_gb": 160,
+        "arch": "X86",
+        "tenancy": "dedicated"
+      },
+      "provider_attributes": {
+        "arch": "X86",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 4,
+        "memory_mb": 16384
+      }
+    },
+    {
+      "id": "CPX32",
+      "name": "CPX32 (X86)",
+      "scores": {
+        "single_core": 93.5,
+        "multi_core": 100.0,
+        "memory": 100.0,
+        "disk": 41.5,
+        "overall": 84.1,
+        "overall_no_disk": 98.3
+      },
+      "value": 2.73,
+      "value_no_disk": 2.77,
+      "metrics": {
+        "cpu_single_raw": 1579.73,
+        "cpu_multi_raw": 5933.77,
+        "mem_read_raw": 25521.63,
+        "mem_write_raw": 16918.23,
+        "mem_throughput_raw": 42439.86,
+        "disk_iops_raw": 50509.441233
+      },
+      "pricing": {
+        "hourly": 0.0569,
+        "monthly": 35.49
+      },
+      "specs": {
+        "vcpu": 4,
+        "ram_gb": 8,
+        "disk_gb": 160,
+        "arch": "X86",
+        "tenancy": "shared"
+      },
+      "provider_attributes": {
+        "arch": "X86",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 4,
+        "memory_mb": 8192
+      }
+    },
+    {
+      "id": "CCX13",
+      "name": "CCX13 (X86)",
+      "scores": {
+        "single_core": 99.7,
+        "multi_core": 30.2,
+        "memory": 53.3,
+        "disk": 99.4,
+        "overall": 69.5,
+        "overall_no_disk": 59.5
+      },
+      "value": 1.49,
+      "value_no_disk": 1.37,
+      "metrics": {
+        "cpu_single_raw": 1683.78,
+        "cpu_multi_raw": 1794.41,
+        "mem_read_raw": 12245.17,
+        "mem_write_raw": 10393.89,
+        "mem_throughput_raw": 22639.059999999998,
+        "disk_iops_raw": 121026.77747
+      },
+      "pricing": {
+        "hourly": 0.0697,
+        "monthly": 43.49
+      },
+      "specs": {
+        "vcpu": 2,
+        "ram_gb": 8,
+        "disk_gb": 80,
+        "arch": "X86",
+        "tenancy": "dedicated"
+      },
+      "provider_attributes": {
+        "arch": "X86",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 2,
+        "memory_mb": 8192
+      }
+    },
+    {
+      "id": "CPX22",
+      "name": "CPX22 (X86)",
+      "scores": {
+        "single_core": 88.8,
+        "multi_core": 53.0,
+        "memory": 55.7,
+        "disk": 43.3,
+        "overall": 58.7,
+        "overall_no_disk": 63.8
+      },
+      "value": 3.64,
+      "value_no_disk": 3.27,
+      "metrics": {
+        "cpu_single_raw": 1499.75,
+        "cpu_multi_raw": 3146.87,
+        "mem_read_raw": 13748.26,
+        "mem_write_raw": 9875.88,
+        "mem_throughput_raw": 23624.14,
+        "disk_iops_raw": 52787.756746
+      },
+      "pricing": {
+        "hourly": 0.0312,
+        "monthly": 19.49
+      },
+      "specs": {
+        "vcpu": 2,
+        "ram_gb": 4,
+        "disk_gb": 80,
+        "arch": "X86",
+        "tenancy": "shared"
+      },
+      "provider_attributes": {
+        "arch": "X86",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 2,
+        "memory_mb": 4096
+      }
+    },
+    {
+      "id": "CAX21",
+      "name": "CAX21 (ARM64)",
+      "scores": {
+        "single_core": 75.0,
+        "multi_core": 85.4,
+        "memory": 43.0,
+        "disk": 44.4,
+        "overall": 58.2,
+        "overall_no_disk": 62.8
+      },
+      "value": 7.65,
+      "value_no_disk": 5.99,
+      "metrics": {
+        "cpu_single_raw": 1266.94,
+        "cpu_multi_raw": 5068.03,
+        "mem_read_raw": 12665.62,
+        "mem_write_raw": 5582.76,
+        "mem_throughput_raw": 18248.38,
+        "disk_iops_raw": 54139.611731
+      },
+      "pricing": {
+        "hourly": 0.0168,
+        "monthly": 10.49
+      },
+      "specs": {
+        "vcpu": 4,
+        "ram_gb": 8,
+        "disk_gb": 80,
+        "arch": "ARM64",
+        "tenancy": "shared"
+      },
+      "provider_attributes": {
+        "arch": "ARM64",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 4,
+        "memory_mb": 8192
+      }
+    },
+    {
+      "id": "CAX11",
+      "name": "CAX11 (ARM64)",
+      "scores": {
+        "single_core": 74.6,
+        "multi_core": 42.2,
+        "memory": 27.7,
+        "disk": 39.7,
+        "overall": 43.0,
+        "overall_no_disk": 44.1
+      },
+      "value": 9.75,
+      "value_no_disk": 7.36,
+      "metrics": {
+        "cpu_single_raw": 1260.12,
+        "cpu_multi_raw": 2502.07,
+        "mem_read_raw": 8230.35,
+        "mem_write_raw": 3536.34,
+        "mem_throughput_raw": 11766.69,
+        "disk_iops_raw": 48419.652752
+      },
+      "pricing": {
+        "hourly": 0.0096,
+        "monthly": 5.99
+      },
+      "specs": {
+        "vcpu": 2,
+        "ram_gb": 4,
+        "disk_gb": 40,
+        "arch": "ARM64",
+        "tenancy": "shared"
+      },
+      "provider_attributes": {
+        "arch": "ARM64",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 2,
+        "memory_mb": 4096
+      }
+    },
+    {
+      "id": "CX23",
+      "name": "CX23 (X86)",
+      "scores": {
+        "single_core": 16.9,
+        "multi_core": 9.0,
+        "memory": 21.9,
+        "disk": 31.5,
+        "overall": 20.7,
+        "overall_no_disk": 17.2
+      },
+      "value": 2.37,
+      "value_no_disk": 3.13,
+      "metrics": {
+        "cpu_single_raw": 285.47,
+        "cpu_multi_raw": 533.37,
+        "mem_read_raw": 5818.88,
+        "mem_write_raw": 3467.37,
+        "mem_throughput_raw": 9286.25,
+        "disk_iops_raw": 38313.943291
+      },
+      "pricing": {
+        "hourly": 0.0088,
+        "monthly": 5.49
+      },
+      "specs": {
+        "vcpu": 2,
+        "ram_gb": 4,
+        "disk_gb": 40,
+        "arch": "X86",
+        "tenancy": "shared"
+      },
+      "provider_attributes": {
+        "arch": "X86",
+        "os": "Unknown",
+        "kernel": null,
+        "vcpu": 2,
+        "memory_mb": 4096
+      }
+    }
+  ]
+}

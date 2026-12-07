@@ -1,0 +1,294 @@
+{
+  "schema_version": "2.0",
+  "metadata": {
+    "generated_at": "2026-12-07T20:12:17.886988",
+    "run_count": 7,
+    "currency": "EUR",
+    "provider": "hetzner",
+    "region": "fsn1",
+    "profile": "standard",
+    "exchange_rates": {
+      "eur_to_usd": 1.0865,
+      "usd_to_eur": 0.9204,
+      "last_updated": "2026-12-07",
+      "source": "Frankfurter API (ECB data)"
+    }
+  },
+  "summary": {
+    "labels": [
+      "CCX23",
+      "CPX32",
+      "CCX13",
+      "CPX22",
+      "CAX21",
+      "CAX11",
+      "CX23"
+    ],
+    "instances": [
+      {
+        "id": "CCX23",
+        "name": "CCX23 (X86)",
+        "scores": {
+          "single_core": 100.0,
+          "multi_core": 60.4,
+          "memory": 99.3,
+          "disk": 100.0,
+          "overall": 91.8,
+          "overall_no_disk": 89.1
+        },
+        "value": 0.92,
+        "value_no_disk": 1.02,
+        "metrics": {
+          "cpu_single_events": 1689.14,
+          "cpu_multi_events": 3583.08,
+          "memory_mib_per_sec": 42148.95,
+          "disk_iops": 121814.126394
+        },
+        "pricing": {
+          "hourly": 0.1402,
+          "monthly": 87.49
+        },
+        "specs": {
+          "vcpu": 4,
+          "ram_gb": 16,
+          "disk_gb": 160,
+          "arch": "X86",
+          "tenancy": "dedicated"
+        }
+      },
+      {
+        "id": "CPX32",
+        "name": "CPX32 (X86)",
+        "scores": {
+          "single_core": 93.5,
+          "multi_core": 100.0,
+          "memory": 100.0,
+          "disk": 41.5,
+          "overall": 84.1,
+          "overall_no_disk": 98.3
+        },
+        "value": 2.73,
+        "value_no_disk": 2.77,
+        "metrics": {
+          "cpu_single_events": 1579.73,
+          "cpu_multi_events": 5933.77,
+          "memory_mib_per_sec": 42439.86,
+          "disk_iops": 50509.441233
+        },
+        "pricing": {
+          "hourly": 0.0569,
+          "monthly": 35.49
+        },
+        "specs": {
+          "vcpu": 4,
+          "ram_gb": 8,
+          "disk_gb": 160,
+          "arch": "X86",
+          "tenancy": "shared"
+        }
+      },
+      {
+        "id": "CCX13",
+        "name": "CCX13 (X86)",
+        "scores": {
+          "single_core": 99.7,
+          "multi_core": 30.2,
+          "memory": 53.3,
+          "disk": 99.4,
+          "overall": 69.5,
+          "overall_no_disk": 59.5
+        },
+        "value": 1.49,
+        "value_no_disk": 1.37,
+        "metrics": {
+          "cpu_single_events": 1683.78,
+          "cpu_multi_events": 1794.41,
+          "memory_mib_per_sec": 22639.059999999998,
+          "disk_iops": 121026.77747
+        },
+        "pricing": {
+          "hourly": 0.0697,
+          "monthly": 43.49
+        },
+        "specs": {
+          "vcpu": 2,
+          "ram_gb": 8,
+          "disk_gb": 80,
+          "arch": "X86",
+          "tenancy": "dedicated"
+        }
+      },
+      {
+        "id": "CPX22",
+        "name": "CPX22 (X86)",
+        "scores": {
+          "single_core": 88.8,
+          "multi_core": 53.0,
+          "memory": 55.7,
+          "disk": 43.3,
+          "overall": 58.7,
+          "overall_no_disk": 63.8
+        },
+        "value": 3.64,
+        "value_no_disk": 3.27,
+        "metrics": {
+          "cpu_single_events": 1499.75,
+          "cpu_multi_events": 3146.87,
+          "memory_mib_per_sec": 23624.14,
+          "disk_iops": 52787.756746
+        },
+        "pricing": {
+          "hourly": 0.0312,
+          "monthly": 19.49
+        },
+        "specs": {
+          "vcpu": 2,
+          "ram_gb": 4,
+          "disk_gb": 80,
+          "arch": "X86",
+          "tenancy": "shared"
+        }
+      },
+      {
+        "id": "CAX21",
+        "name": "CAX21 (ARM64)",
+        "scores": {
+          "single_core": 75.0,
+          "multi_core": 85.4,
+          "memory": 43.0,
+          "disk": 44.4,
+          "overall": 58.2,
+          "overall_no_disk": 62.8
+        },
+        "value": 7.65,
+        "value_no_disk": 5.99,
+        "metrics": {
+          "cpu_single_events": 1266.94,
+          "cpu_multi_events": 5068.03,
+          "memory_mib_per_sec": 18248.38,
+          "disk_iops": 54139.611731
+        },
+        "pricing": {
+          "hourly": 0.0168,
+          "monthly": 10.49
+        },
+        "specs": {
+          "vcpu": 4,
+          "ram_gb": 8,
+          "disk_gb": 80,
+          "arch": "ARM64",
+          "tenancy": "shared"
+        }
+      },
+      {
+        "id": "CAX11",
+        "name": "CAX11 (ARM64)",
+        "scores": {
+          "single_core": 74.6,
+          "multi_core": 42.2,
+          "memory": 27.7,
+          "disk": 39.7,
+          "overall": 43.0,
+          "overall_no_disk": 44.1
+        },
+        "value": 9.75,
+        "value_no_disk": 7.36,
+        "metrics": {
+          "cpu_single_events": 1260.12,
+          "cpu_multi_events": 2502.07,
+          "memory_mib_per_sec": 11766.69,
+          "disk_iops": 48419.652752
+        },
+        "pricing": {
+          "hourly": 0.0096,
+          "monthly": 5.99
+        },
+        "specs": {
+          "vcpu": 2,
+          "ram_gb": 4,
+          "disk_gb": 40,
+          "arch": "ARM64",
+          "tenancy": "shared"
+        }
+      },
+      {
+        "id": "CX23",
+        "name": "CX23 (X86)",
+        "scores": {
+          "single_core": 16.9,
+          "multi_core": 9.0,
+          "memory": 21.9,
+          "disk": 31.5,
+          "overall": 20.7,
+          "overall_no_disk": 17.2
+        },
+        "value": 2.37,
+        "value_no_disk": 3.13,
+        "metrics": {
+          "cpu_single_events": 285.47,
+          "cpu_multi_events": 533.37,
+          "memory_mib_per_sec": 9286.25,
+          "disk_iops": 38313.943291
+        },
+        "pricing": {
+          "hourly": 0.0088,
+          "monthly": 5.49
+        },
+        "specs": {
+          "vcpu": 2,
+          "ram_gb": 4,
+          "disk_gb": 40,
+          "arch": "X86",
+          "tenancy": "shared"
+        }
+      }
+    ],
+    "charts": {
+      "single_core": [
+        100.0,
+        93.5,
+        99.7,
+        88.8,
+        75.0,
+        74.6,
+        16.9
+      ],
+      "multi_core": [
+        60.4,
+        100.0,
+        30.2,
+        53.0,
+        85.4,
+        42.2,
+        9.0
+      ],
+      "memory": [
+        99.3,
+        100.0,
+        53.3,
+        55.7,
+        43.0,
+        27.7,
+        21.9
+      ],
+      "disk": [
+        100.0,
+        41.5,
+        99.4,
+        43.3,
+        44.4,
+        39.7,
+        31.5
+      ],
+      "value": [
+        0.92,
+        2.73,
+        1.49,
+        3.64,
+        7.65,
+        9.75,
+        2.37
+      ]
+    }
+  }
+}
