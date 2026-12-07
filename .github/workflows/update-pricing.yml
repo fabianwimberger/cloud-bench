@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
@@ -60,18 +61,22 @@ jobs:
             echo "changed=false" >> $GITHUB_OUTPUT
           fi
 
-      - name: Push pricing branch
+      - name: Create Pull Request
         if: steps.check.outputs.changed == 'true' && github.event.inputs.dry_run != 'true'
-        # Actions may not open pull requests in this repo; push the branch and
-        # open the PR by hand from the compare link in the summary.
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C chore/update-pricing
-          git add config/instances.yaml
-          git commit -m "chore: update instance pricing from cloud APIs"
-          git push --force origin chore/update-pricing
-          echo "Open PR: ${{ github.server_url }}/${{ github.repository }}/compare/main...chore/update-pricing?expand=1" >> $GITHUB_STEP_SUMMARY
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'chore: update instance pricing from cloud APIs'
+          title: 'chore: Update instance pricing'
+          body: |
+            Automated pricing update from Hetzner Cloud API, AWS Pricing API, OVH Catalog API, UpCloud API, OCI Pricing, and GCP Cloud Billing API.
+
+            Changes detected in `config/instances.yaml`.
+
+            Please review and merge if pricing looks correct.
+          branch: chore/update-pricing
+          delete-branch: true
+          add-paths: config/instances.yaml
 
       - name: Summary
         run: |
