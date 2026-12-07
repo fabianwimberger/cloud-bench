@@ -9,10 +9,10 @@ description = "Cloud instance benchmarks with cost analysis"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "boto3==1.44.12",
+    "boto3==1.44.18",
     "google-cloud-billing==1.21.0",
     "numpy==2.5.5",
-    "pandas==3.1.1",
+    "pandas==3.1.2",
     "pyyaml==6.0.4",
     "requests==2.34.2",
 ]
