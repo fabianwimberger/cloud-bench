@@ -101,9 +101,6 @@ providers:
       DE1:
         name: Frankfurt
     instances:
-    # OVHcloud sells every family except Discovery as "dedicated resources with
-    # guaranteed availability"; Discovery is the shared-resource one. None of
-    # these five is Discovery (ovhcloud.com/en/public-cloud/virtual-instances).
     - id: d2-4
       name: D2-4
       arch: X86
@@ -161,8 +158,6 @@ providers:
       de-fra1:
         name: Frankfurt
     instances:
-    # UpCloud documents no shared/dedicated CPU model on its plan pages, so the
-    # cores are not sold as guaranteed and stay shared.
     - id: STARTER-2xCPU-4GB
       name: Starter 2xCPU-4GB
       arch: X86
@@ -277,8 +272,6 @@ providers:
       eu-frankfurt-1:
         name: Frankfurt
     instances:
-    # OCI calls only its burstable shapes "oversubscribed compute resources";
-    # an OCPU is one physical core, so these shapes keep their cores.
     - id: e5-flex-1-4
       name: E5.Flex 1/4
       shape: VM.Standard.E5.Flex

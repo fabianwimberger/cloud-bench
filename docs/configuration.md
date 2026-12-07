@@ -59,6 +59,12 @@ documentation; when a provider changes the model, change the value in the config
 A provider whose published summary predates the field shows `unknown` until its
 next benchmark run rewrites it.
 
+Sources: OVHcloud sells every family except Discovery as "dedicated resources with
+guaranteed availability" (ovhcloud.com/en/public-cloud/virtual-instances); OCI calls
+only its burstable shapes oversubscribed, and an OCPU is one physical core; UpCloud
+documents no CPU tenancy model on its plan pages. Keep these notes here:
+`update_pricing.py` rewrites `config/instances.yaml` and drops YAML comments.
+
 ## Adding Instances
 
 Add entries to the `instances` list. No code changes needed — everything picks them up automatically.
