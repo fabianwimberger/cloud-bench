@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.5.3] - 2026-12-21
+
+Updates the Oracle Cloud Infrastructure provider to v10 and refreshes Python and frontend dependencies.
+
+### Dependencies
+
+- oracle/oci Terraform provider 9.10 → 10.0 in the provider and module. v10 removes the capacity_management_internal resources and datasources, which this configuration does not use.
+- boto3 1.44.18 → 1.45.3, pyyaml 6.0.4 → 6.0.5.
+- chart.js 4.6.2 → 4.6.3, react-chartjs-2 6.0.0 → 6.0.1, vite 8.4.1 → 8.4.4, @types/react 19.3.3 → 19.3.4.
+- ruff 0.17.6 → 0.17.8, mypy 2.4.1 → 2.5.0.
+
 ## [v2.5.2] - 2026-12-07
 
 Fixes a filelock advisory and updates the exchange rate and benchmark tooling.
