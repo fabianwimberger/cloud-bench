@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Azure Login
-        uses: azure/login@v3.1.0
+        uses: azure/login@v3.1.1
         with:
           creds: |
             {
