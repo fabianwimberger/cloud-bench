@@ -1,3 +1,7 @@
+---
+icon: lucide/life-buoy
+---
+
 # Runbook
 
 ## Cleanup Failed — Resources Still Running

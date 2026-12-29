@@ -1,3 +1,7 @@
+---
+icon: lucide/calculator
+---
+
 # Cost Analysis
 
 ## Per Run

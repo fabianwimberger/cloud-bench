@@ -541,10 +541,27 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Zensical
+        run: pip install zensical==0.1.8
+
+      - name: Build documentation
+        run: zensical build --clean --strict
+
   ci:
     name: ci
     if: always()
-    needs: [terraform, ansible, python, frontend, security, integration]
+    needs: [terraform, ansible, python, frontend, security, integration, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

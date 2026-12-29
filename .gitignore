@@ -79,3 +79,6 @@ htmlcov/
 # Local benchmark artifacts
 bench-*.json
 randread.*
+
+# Documentation build
+/site/

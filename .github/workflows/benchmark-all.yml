@@ -630,6 +630,17 @@ jobs:
           npm ci
           npm run build
 
+      - name: Install Zensical
+        run: pip install zensical==0.1.8
+
+      - name: Build documentation
+        run: zensical build --clean --strict
+
+      - name: Include docs in Pages artifact
+        run: |
+          mkdir -p frontend/dist/docs
+          cp -R site/. frontend/dist/docs/
+
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v5
         with:
