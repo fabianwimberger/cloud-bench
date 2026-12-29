@@ -1,3 +1,7 @@
+---
+icon: lucide/cloud
+---
+
 # Setup Guide
 
 ## Prerequisites
@@ -351,4 +355,4 @@ terraform plan -var="run_id=test" -var="cloud_provider=azure" -var='allowed_ssh_
 
 ## Troubleshooting
 
-See [runbook.md](runbook.md) for common issues and fixes.
+See [Runbook](../help/runbook.md) for common issues and fixes.

@@ -1,3 +1,7 @@
+---
+icon: lucide/settings
+---
+
 # Configuration
 
 All instance types, specs, and pricing are defined in `config/instances.yaml`. This is the single source of truth — Terraform, Ansible, scoring, and the frontend all read from it dynamically.

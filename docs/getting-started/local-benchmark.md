@@ -1,3 +1,7 @@
+---
+icon: lucide/laptop
+---
+
 # Run Benchmarks Locally
 
 Run the same benchmarks used by cloud-bench on your own machine or server to get a point of reference against the [official results](https://fabianwimberger.github.io/cloud-bench/).

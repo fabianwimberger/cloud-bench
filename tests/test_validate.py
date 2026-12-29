@@ -188,20 +188,22 @@ class TestValidateDocumentation(unittest.TestCase):
     def test_readme_sections_detected(self):
         """Scans README for current required sections."""
         Path("README.md").write_text(
-            "# Project\n## Quick Start\n## How It Works\n## Features\n"
+            "# Project\n## Quick Start\n## How It Works\n## License\n"
         )
-        Path("docs").mkdir()
-        (Path("docs") / "architecture.md").write_text("# arch")
-        (Path("docs") / "setup-guide.md").write_text("# setup")
+        (Path("docs") / "guide").mkdir(parents=True)
+        (Path("docs") / "getting-started").mkdir(parents=True)
+        (Path("docs") / "guide" / "architecture.md").write_text("# arch")
+        (Path("docs") / "getting-started" / "setup-guide.md").write_text("# setup")
 
         self.assertTrue(validate.validate_documentation())
 
     def test_readme_missing_sections_still_passes_docs_check(self):
         """Missing README sections are warnings, not failures."""
         Path("README.md").write_text("# Project\n")
-        Path("docs").mkdir()
-        (Path("docs") / "architecture.md").write_text("# arch")
-        (Path("docs") / "setup-guide.md").write_text("# setup")
+        (Path("docs") / "guide").mkdir(parents=True)
+        (Path("docs") / "getting-started").mkdir(parents=True)
+        (Path("docs") / "guide" / "architecture.md").write_text("# arch")
+        (Path("docs") / "getting-started" / "setup-guide.md").write_text("# setup")
 
         self.assertTrue(validate.validate_documentation())
 
@@ -214,9 +216,10 @@ class TestValidateDocumentation(unittest.TestCase):
     def test_instances_without_tenancy_fail(self):
         """The config check names every instance missing the flag."""
         Path("README.md").write_text("# Project\n")
-        Path("docs").mkdir()
-        (Path("docs") / "architecture.md").write_text("# arch")
-        (Path("docs") / "setup-guide.md").write_text("# setup")
+        (Path("docs") / "guide").mkdir(parents=True)
+        (Path("docs") / "getting-started").mkdir(parents=True)
+        (Path("docs") / "guide" / "architecture.md").write_text("# arch")
+        (Path("docs") / "getting-started" / "setup-guide.md").write_text("# setup")
         self.write_config(
             [
                 {"id": "cx23", "tenancy": "shared"},
