@@ -1,0 +1,129 @@
+# Builds the Zensical documentation and deploys the dashboard plus docs to
+# GitHub Pages from main. Pull requests only build the docs.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'zensical.toml'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'zensical.toml'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "26.15.1"
+  PYTHON_VERSION: "3.15"
+
+jobs:
+  docs:
+    name: Build docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install Zensical
+        run: pip install zensical==0.1.8
+
+      - name: Build documentation
+        run: zensical build --clean --strict
+
+  deploy:
+    name: Deploy
+    needs: docs
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '${{ env.PYTHON_VERSION }}'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install Python dependencies
+        run: UV_PROJECT_ENVIRONMENT="$pythonLocation" uv sync --frozen --inexact
+
+      - name: Fetch benchmark data from data branch
+        run: |
+          git fetch origin benchmark-data || echo "No benchmark-data branch yet"
+          if git rev-parse origin/benchmark-data >/dev/null 2>&1; then
+            git checkout origin/benchmark-data -- data/ 2>/dev/null || true
+            if [ -d data ]; then
+              cp -r data/* frontend/public/data/
+            fi
+          fi
+
+      - name: Build combined data
+        run: |
+          if [ -f frontend/public/data/manifest.json ]; then
+            python scripts/merge_summaries.py \
+              --manifest frontend/public/data/manifest.json \
+              --data-dir frontend/public/data/ \
+              --output frontend/public/data/benchmark-data.json
+            python scripts/build_history.py \
+              --data-dir frontend/public/data/ \
+              --output frontend/public/data/history.json
+          else
+            echo "::warning::No benchmark data available"
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Zensical
+        run: pip install zensical==0.1.8
+
+      - name: Build documentation
+        run: zensical build --clean --strict
+
+      - name: Include docs in Pages artifact
+        run: |
+          mkdir -p frontend/dist/docs
+          cp -R site/. frontend/dist/docs/
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

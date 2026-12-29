@@ -306,7 +306,11 @@ def validate_documentation():
 
     all_valid = True
 
-    required_docs = ["README.md", "docs/architecture.md", "docs/setup-guide.md"]
+    required_docs = [
+        "README.md",
+        "docs/guide/architecture.md",
+        "docs/getting-started/setup-guide.md",
+    ]
     for doc in required_docs:
         if Path(doc).exists():
             print_success(f"Documentation exists: {doc}")
@@ -317,7 +321,7 @@ def validate_documentation():
     readme_path = Path("README.md")
     if readme_path.exists():
         content = readme_path.read_text()
-        required_sections = ["Quick Start", "How It Works", "Features"]
+        required_sections = ["Quick Start", "How It Works", "License"]
         for section in required_sections:
             if section.lower() in content.lower():
                 print_success(f"README has {section} section")

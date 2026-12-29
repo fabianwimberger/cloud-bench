@@ -1,3 +1,7 @@
+---
+icon: lucide/network
+---
+
 # Architecture
 
 ## Pipeline
@@ -107,7 +111,8 @@ See [data-format.md](data-format.md) for full schemas.
 | `validate.yml` | Push/PR | CI: terraform, ansible, python (ruff/mypy/pytest), frontend, trivy |
 | `pr-check.yml` | PR | Terraform format, init, validate, plan |
 | `cost-guard.yml` | Called | Reusable cost estimation (blocks >$5 or >15 instances) |
-| `deploy-ui.yml` | Manual | Rebuild and deploy frontend to GitHub Pages |
+| `deploy-ui.yml` | Manual | Rebuild and deploy frontend and docs to GitHub Pages |
+| `docs.yml` | Push/PR | Build documentation on PR; on main build dashboard and docs and deploy to GitHub Pages |
 | `update-pricing.yml` | Manual | Fetch live pricing from provider APIs + ECB exchange rates |
 | `cleanup-hetzner.yml` | Manual | Delete orphaned Hetzner servers older than 2 hours |
 | `cleanup-aws.yml` | Manual | Terminate orphaned AWS instances older than 2 hours |
