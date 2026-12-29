@@ -52,7 +52,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - run: pip install ansible==15.0.0
+      - run: pip install ansible==15.1.0
 
       - name: Ansible Syntax Check
         working-directory: ansible
