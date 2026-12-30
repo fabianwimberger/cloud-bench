@@ -4,9 +4,9 @@ icon: lucide/settings
 
 # Configuration
 
-All instance types, specs, and pricing are defined in `config/instances.yaml`. This is the single source of truth — Terraform, Ansible, scoring, and the frontend all read from it dynamically.
+All instance types, specs and prices live in `config/instances.yaml`. Terraform, Ansible, scoring and the dashboard read from it.
 
-## File Structure
+## File structure
 
 ```yaml
 providers:
@@ -29,13 +29,13 @@ providers:
           monthly: <price>
 
 exchange_rates:
-  eur_to_usd: 1.1555            # Updated by pricing workflow
-  usd_to_eur: 0.8654
-  last_updated: '2026-03-20'
+  eur_to_usd: 1.0865            # Updated by the pricing script
+  usd_to_eur: 0.9204
+  last_updated: '2026-12-07'
   source: Frankfurter API (ECB data)
 ```
 
-## Current Providers
+## Current providers
 
 | Provider | Currency | Default Region | Instances |
 |----------|----------|---------------|-----------|
@@ -52,9 +52,10 @@ exchange_rates:
 `tenancy` records how the provider sells the vCPU, since a score from a shared-core
 budget tier and one from a dedicated-core plan are not the same thing:
 
-- `shared` — oversubscribed vCPUs (Hetzner CX/CPX/CAX, AWS burstable and flex,
+
+- `shared`: oversubscribed vCPUs (Hetzner CX/CPX/CAX, AWS burstable and flex,
   GCP E2, Azure B-series, UpCloud, whose plan pages promise no CPU tenancy)
-- `dedicated` — guaranteed cores (Hetzner CCX, OCI flex shapes, GCP N2/N2D/T2D/C4A,
+- `dedicated`: guaranteed cores (Hetzner CCX, OCI flex shapes, GCP N2/N2D/T2D/C4A,
   Azure D/E-series, OVHcloud B3/C3/D2/R3, the families it calls "dedicated resources")
 
 It travels into the published summary as `specs.tenancy`, where the dashboard shows
@@ -63,88 +64,109 @@ documentation; when a provider changes the model, change the value in the config
 A provider whose published summary predates the field shows `unknown` until its
 next benchmark run rewrites it.
 
-Sources: OVHcloud sells every family except Discovery as "dedicated resources with
-guaranteed availability" (ovhcloud.com/en/public-cloud/virtual-instances); OCI calls
-only its burstable shapes oversubscribed, and an OCPU is one physical core; UpCloud
-documents no CPU tenancy model on its plan pages. Keep these notes here:
-`update_pricing.py` rewrites `config/instances.yaml` and drops YAML comments.
+??? info "Where the tenancy values come from"
 
-## Adding Instances
+    OVHcloud sells every family except Discovery as "dedicated resources with
+    guaranteed availability" (ovhcloud.com/en/public-cloud/virtual-instances). OCI calls
+    only its burstable shapes oversubscribed, and an OCPU is one physical core. UpCloud
+    documents no CPU tenancy model on its plan pages. Keep these notes here:
+    `update_pricing.py` rewrites `config/instances.yaml` and drops YAML comments.
 
-Add entries to the `instances` list. No code changes needed — everything picks them up automatically.
+## Adding instances
 
-```yaml
-# Hetzner example
-- id: cx23
-  name: CX23
-  arch: X86
-  tenancy: shared
-  vcpu: 2
-  ram_gb: 4
-  disk_gb: 40
-  pricing:
-    hourly: 0.0048
-    monthly: 2.99
+Add entries to the `instances` list. No code change is needed.
 
-# AWS example
-- id: t3.small
-  name: t3.small
-  arch: X86
-  tenancy: shared
-  vcpu: 2
-  ram_gb: 2
-  disk_gb: 20
-  pricing:
-    hourly: 0.024
-    monthly: 17.28
+=== "Hetzner"
 
-# OVHcloud example
-- id: d2-4
-  name: D2-4
-  arch: X86
-  tenancy: shared
-  vcpu: 2
-  ram_gb: 4
-  disk_gb: 50
-  pricing:
-    hourly: 0.0198
-    monthly: 14.26
-```
+    ```yaml
+    - id: cx23
+      name: CX23
+      arch: X86
+      tenancy: shared
+      vcpu: 2
+      ram_gb: 4
+      disk_gb: 40
+      pricing:
+        hourly: 0.0088
+        monthly: 5.49
+    ```
+
+=== "AWS"
+
+    ```yaml
+    - id: t3.small
+      name: t3.small
+      arch: X86
+      tenancy: shared
+      vcpu: 2
+      ram_gb: 2
+      disk_gb: 20
+      pricing:
+        hourly: 0.024
+        monthly: 17.28
+    ```
+
+=== "OVHcloud"
+
+    ```yaml
+    - id: d2-4
+      name: D2-4
+      arch: X86
+      tenancy: dedicated
+      vcpu: 2
+      ram_gb: 4
+      disk_gb: 50
+      pricing:
+        hourly: 0.0206
+        monthly: 14.83
+    ```
 
 The `id` must match the provider's instance type/flavor name exactly (e.g. `cx23`, `t3.micro`, `d2-4`).
 
-## Adding Regions
+## Adding regions
 
 Add to the `regions` map. Use the provider's region code as the key.
 
-```yaml
-# Hetzner (fsn1, nbg1, hel1, ash, hil)
-regions:
-  fsn1:
-    name: Falkenstein
+=== "Hetzner"
 
-# AWS
-regions:
-  eu-central-1:
-    name: Frankfurt
+    Codes: `fsn1`, `nbg1`, `hel1`, `ash`, `hil`.
 
-# OVHcloud
-regions:
-  DE1:
-    name: Frankfurt
-```
+    ```yaml
+    regions:
+      fsn1:
+        name: Falkenstein
+    ```
 
-## Adding Providers
+=== "AWS"
 
-1. Add the provider config to `instances.yaml` with `currency`, `default_region`, `regions`, and `instances`
-2. Create a Terraform module at `terraform/modules/<provider>/`
-3. Update the `cloud_provider` validation in `terraform/variables.tf`
-4. Add the provider's credentials to GitHub Secrets
-5. Add a cleanup workflow for orphaned resources
+    ```yaml
+    regions:
+      eu-central-1:
+        name: Frankfurt
+    ```
 
-## Pricing Updates
+=== "OVHcloud"
 
-Pricing is updated automatically by the `update-pricing` workflow, which fetches live prices from each provider's API and exchange rates from the ECB.
+    ```yaml
+    regions:
+      DE1:
+        name: Frankfurt
+    ```
+
+## Adding providers
+
+1. Add the provider to `config/instances.yaml` with `currency`, `default_region`, `regions` and `instances`.
+2. Create a Terraform module in `terraform/modules/<provider>/` and a root in `terraform/providers/<provider>/`.
+3. Add the provider to the benchmark workflows: choice list, default region and credentials.
+4. Add the provider to `scripts/run-local.sh`.
+5. Add the credentials to the GitHub secrets.
+6. Add a cleanup workflow for leftover resources.
+
+Automatic price updates also need support in `scripts/update_pricing.py`.
+
+## Pricing updates
+
+Run the **Update Pricing** workflow by hand to fetch current prices and ECB exchange rates. It opens a pull request when something changed. You can also run the script:
 
 ```bash
 # Update all providers
@@ -157,21 +179,22 @@ python scripts/update_pricing.py --provider aws
 python scripts/update_pricing.py --provider all --dry-run
 ```
 
-APIs used:
-- **Hetzner**: `api.hetzner.cloud/v1/pricing` (public, no auth)
-- **AWS**: `api.pricing.us-east-1.amazonaws.com` (requires AWS credentials)
-- **OVHcloud**: `api.ovh.com/v1/order/catalog/public/cloud` (public, no auth)
-- **UpCloud**: `api.upcloud.com/1.3/price` (requires `UPCLOUD_USERNAME` and `UPCLOUD_PASSWORD`; skipped without them)
-- **OCI**: `apex.oracle.com/pricing` (public, no auth, via APEX API)
-- **GCP**: Cloud Billing API (requires GCP credentials with `billing.resourceCosts.get`)
-- **Azure**: `prices.azure.com/api/retail/prices` (public, no auth)
-- **Exchange rates**: Frankfurter API (ECB data)
+| Source | API | Needs |
+|---|---|---|
+| Hetzner | `api.hetzner.cloud/v1` | `HCLOUD_TOKEN`; without it `--provider hetzner` and `all` stop |
+| AWS | `api.pricing.us-east-1.amazonaws.com` | AWS credentials |
+| OVHcloud | `api.ovh.com/v1/order/catalog/public/cloud` | nothing |
+| UpCloud | `api.upcloud.com/1.3/price` | `UPCLOUD_USERNAME`, `UPCLOUD_PASSWORD`; skipped without them |
+| OCI | `apex.oracle.com/pricing` | nothing |
+| GCP | Cloud Billing API | GCP credentials with `billing.resourceCosts.get` |
+| Azure | `prices.azure.com/api/retail/prices` | nothing |
+| Exchange rates | Frankfurter API (ECB data) | nothing |
 
-## Benchmark Profiles
+## Benchmark profiles
 
 The playbook runs one of two profiles, picked with `BENCH_PROFILE` (default `standard`):
 
-| Profile | CPU | Disk | Cost | Feeds |
+| Profile | CPU | Disk | Runtime | Feeds |
 |---------|-----|------|------|-------|
 | `standard` | fixed workload (`--cpu-max-prime=20000`), 5 runs, median | `fio` 20 s | baseline | published scores |
 | `sustained` | timed 360 s run, so throttling and burst credits show up | `fio` 360 s | ~15x runtime | per-instance history only |
@@ -200,8 +223,8 @@ handful of instance types rather than the whole catalogue.
 # YAML syntax
 python -c "import yaml; yaml.safe_load(open('config/instances.yaml'))"
 
-# Terraform
-cd terraform && terraform init && terraform validate
+# Terraform, one provider directory at a time
+cd terraform/providers/hetzner && terraform init && terraform validate
 ```
 
-The `validate.yml` CI workflow checks config validity on every push and PR.
+The `validate.yml` CI workflow checks the configuration on every push and pull request.

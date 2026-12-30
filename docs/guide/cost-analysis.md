@@ -2,58 +2,61 @@
 icon: lucide/calculator
 ---
 
-# Cost Analysis
+# Cost analysis
 
-## Per Run
+A run creates the selected instances of a provider, benchmarks them and destroys them again.
 
-A benchmark run provisions all configured instances for a single provider for ~10 minutes, then destroys them. Costs a few cents.
+## Per run
 
-| Provider | Instances | Typical Cost |
-|----------|-----------|-------------|
-| Hetzner  | 8         | ~€0.05      |
-| AWS      | 6         | ~$0.15      |
-| OVHcloud | 5         | ~€0.15      |
-| UpCloud  | 4         | ~€0.16      |
-| OCI      | 3         | ~$0.10      |
-| GCP      | 5         | ~$0.15      |
-| Azure    | 7         | ~$0.15      |
+The cost guard's estimate for all configured instances. It assumes 20 minutes, and a full hour for Hetzner and UpCloud, which charge every started hour.
 
-Exact cost depends on which instances are configured in `config/instances.yaml`. The cost-guard workflow estimates this before each run and blocks anything over $5 or 15 instances.
+| Provider | Instances | Estimate |
+|---|---|---|
+| Hetzner | 8 | €0.35 |
+| AWS | 6 | $0.09 |
+| OVHcloud | 5 | €0.09 |
+| UpCloud | 4 | €0.16 |
+| OCI | 3 | $0.04 |
+| GCP | 5 | $0.18 |
+| Azure | 7 | $0.27 |
 
-## Worst Case
+The `sustained` profile runs far longer than this estimate assumes.
 
-If cleanup fails and instances keep running, the maximum hourly cost is the sum of all configured hourly prices:
+**Run Benchmarks** checks the estimate first and blocks more than $5 or 15 instances. **Benchmark All Providers** only prints an estimate and does not block.
 
-| Provider | All instances hourly | All instances monthly |
-|----------|---------------------|----------------------|
-| Hetzner  | €0.1537             | €95.92               |
-| AWS      | $0.2763             | $198.91              |
-| OVHcloud | €0.2751             | €198.07              |
-| UpCloud  | €0.1638             | €110.00              |
-| OCI      | $0.1200             | $86.40               |
-| GCP      | $0.5420             | $390.25              |
-| Azure    | $0.8082             | $581.90              |
+## Worst case
 
-## Safety Nets
+What all configured instances cost if cleanup fails and they keep running:
 
-1. **Cost guard** — pre-run estimation blocks expensive configurations
-2. **Billing alerts** — set in each provider's console (recommended: €10 / $10)
-3. **Auto-cleanup** — `if: always()` in CI destroys infrastructure even on failure
-4. **Orphan cleanup** — manual workflows terminate instances older than 2 hours
-   - Hetzner: manual trigger
-   - AWS: manual trigger
-   - OVHcloud: manual trigger
-   - UpCloud: manual trigger
-   - OCI: manual trigger
-   - GCP: manual trigger
-   - Azure: manual trigger
+| Provider | Per hour | Per month |
+|---|---|---|
+| Hetzner | €0.3468 | €216.42 |
+| AWS | $0.2763 | $198.91 |
+| OVHcloud | €0.2751 | €198.07 |
+| UpCloud | €0.1638 | €110.00 |
+| OCI | $0.1200 | $86.40 |
+| GCP | $0.5420 | $390.25 |
+| Azure | $0.8082 | $581.90 |
 
-## Provider Comparison
+Prices are those in `config/instances.yaml`, last updated on 7 December 2026. Storage is not included in the AWS, OCI, GCP and Azure prices.
 
-| | Hetzner | AWS | OVHcloud | OCI | GCP | Azure |
-|---|---------|-----|----------|-----|-----|-------|
-| Pricing | Simple, flat hourly/monthly | On-demand, region-dependent | Hourly consumption billing | Pay-as-you-go | Per-second billing | Per-minute billing |
-| Hidden fees | None | Egress, EBS IOPS (minimal for benchmarks) | None | Egress | Egress | Egress |
-| Cheapest instance | €3.99/mo (CX23) | $6.91/mo (t4g.micro) | €14.83/mo (D2-4) | $25.92/mo (A2.Flex 2/4) | $64.19/mo (e2-standard-2) | $32.83/mo (Standard_B2ls_v2) |
-| Cleanup | hcloud CLI / manual workflow | AWS CLI / manual workflow | OpenStack CLI / manual workflow | OCI CLI / manual workflow | gcloud CLI / manual workflow | az CLI / manual workflow |
-| Billing granularity | Hourly | Per-second | Hourly | Per-second | Per-second | Per-minute |
+## Safety nets
+
+1. **Cost guard**: blocks expensive single-provider runs before they start.
+2. **Budget alerts**: set one in each provider's console, see the [Setup guide](../getting-started/setup-guide.md#3-add-the-secrets-and-a-budget-alert).
+3. **Automatic cleanup**: the destroy step runs even if the benchmark failed.
+4. **Cleanup workflows**: all providers, manual trigger.
+
+## Provider comparison
+
+| Provider | Pricing | Billing granularity | Extra charges | Cheapest configured | Cleanup CLI |
+|---|---|---|---|---|---|
+| Hetzner | Flat hourly and monthly | Hourly | None | €5.49/mo (CX23) | hcloud |
+| AWS | On-demand, per region | Per second | Egress, EBS IOPS (minimal here) | $6.91/mo (t4g.micro) | aws |
+| OVHcloud | Hourly consumption | Hourly | None | €14.83/mo (D2-4) | openstack |
+| UpCloud | Prepaid | Hourly | Billed while stopped | €12.00/mo (Starter 2xCPU-4GB) | none, use the console |
+| OCI | Pay as you go | Per second | Egress | $25.92/mo (A2.Flex 2/4) | oci |
+| GCP | On-demand | Per second | Egress | $64.19/mo (e2-standard-2) | gcloud |
+| Azure | Pay as you go | Per minute | Egress | $32.83/mo (B2ls v2) | az |
+
+Every provider also has a cleanup workflow.

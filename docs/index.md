@@ -1,68 +1,83 @@
 ---
 icon: lucide/house
+hide:
+  - navigation
+  - toc
+  - path
 ---
 
-# Cloud Bench
+<div class="hero" markdown>
+<div class="hero__text" markdown>
 
-Cloud instance benchmarking suite comparing CPU, memory, and disk performance
-across providers with cost analysis. 38 instance types across Hetzner Cloud,
-AWS EC2, OVHcloud, UpCloud, Oracle Cloud (OCI), Google Cloud Platform (GCP), and
-Microsoft Azure.
+# What does your money buy in the cloud?
 
-**[Live dashboard](https://fabianwimberger.github.io/cloud-bench/)** — latest
-results, cost analysis, and per-instance history.
+The same CPU, memory and disk tests on 38 instance types from seven providers, with the price next to every result.
 
-## Background
+[Open the dashboard](https://fabianwimberger.github.io/cloud-bench/){ .md-button .md-button--primary }
+[Set up your own runs](getting-started/setup-guide.md){ .md-button }
 
-A €20 instance can mean very different things between providers. This runs the
-same sysbench and fio suite on each, tracks cost per benchmark point, and
-publishes the results to GitHub Pages. Infrastructure is provisioned and torn
-down via Terraform and Ansible so runs stay reproducible.
+</div>
+<div class="hero__media">
+<video src="assets/demo.mp4" poster="assets/poster.webp" autoplay muted loop playsinline controls aria-label="Filtering the dashboard to two providers, sorting by multi-core result, comparing two instances and opening the history of one"></video>
+</div>
+</div>
 
-## Features
+<div class="grid cards" markdown>
 
-- **Multi-provider** — Hetzner Cloud, AWS EC2, OVHcloud, UpCloud, OCI, GCP, Azure (38 instance types)
-- **Standardized benchmarks** — CPU (sysbench), Memory (sysbench), Disk I/O (fio)
-- **Two profiles** — `standard` for the published scores, `sustained` (360 s CPU and disk) to expose throttling and shared-core effects in the history view
-- **Metric averaging** — scores based on all historical runs, not just the latest
-- **Cost analysis** — performance per dollar with EUR/USD toggle
-- **Interactive dashboard** — filtering, comparison, tabbed performance charts grouped by vCPU count, per-instance history charts
-- **Automated pricing** — live pricing from provider APIs + ECB exchange rates
-- **Cost guards** — pre-run estimation blocks expensive configurations ($5 / 15 instance limit)
-- **Local benchmarking** — standalone script for users to compare their own hardware
+-   :lucide-ruler: **Same tests everywhere**
 
-## How it works
+    ---
 
-```mermaid
-flowchart LR
-    TF[Terraform<br/>provision] --> AN[Ansible<br/>sysbench, fio]
-    AN --> R[Collect JSON]
-    R --> TFD[Terraform<br/>destroy]
-    R --> P[Process<br/>normalize, price]
-    P --> D[GitHub Pages<br/>dashboard]
+    sysbench for CPU and memory, fio for disk, on Ubuntu 24.04. Five runs each, the median counts.
+
+-   :lucide-coins: **Price per result**
+
+    ---
+
+    A value column divides score by monthly price. Prices show in EUR or USD.
+
+-   :lucide-chart-line: **History per instance**
+
+    ---
+
+    Each run is kept, so you can see how much one instance type varies over time.
+
+-   :lucide-laptop: **Compare your own machine**
+
+    ---
+
+    A standalone script runs the standard tests locally. Results are not uploaded.
+
+</div>
+
+## Quick start
+
+Measure your own Linux machine. No cloud account needed.
+
+```bash
+git clone https://github.com/fabianwimberger/cloud-bench.git
+cd cloud-bench
+sudo bash scripts/run-local-bench.sh
 ```
 
-Instance types and prices come from `config/instances.yaml`; a Python step
-scores the collected results for the React dashboard.
+Compare the printed numbers with the [dashboard](https://fabianwimberger.github.io/cloud-bench/). Details are on the [Local benchmark](getting-started/local-benchmark.md) page.
 
-**Methodology:**
+!!! warning "Cloud runs cost money"
 
-- 5 runs per test, median value used for consistency
-- Scores normalized 0-100 per category
-- Weights: CPU 40%, Memory 35%, Disk 25%
-- Raw metrics averaged across all historical runs per instance
-- Cost-efficiency calculated from monthly price and composite score
-- All benchmarks run on Ubuntu 24.04 in EU (Frankfurt) regions
+    Benchmarking a provider creates real servers on your account. If cleanup fails they keep billing. Set a budget alert first, as described in the [Setup guide](getting-started/setup-guide.md).
 
-## Documentation
+## A closer look
 
-- [Setup Guide](getting-started/setup-guide.md) — credentials and first run
-- [Local Benchmark](getting-started/local-benchmark.md) — run benchmarks on your own machine
-- [Configuration](guide/configuration.md) — instances, regions, providers
-- [Architecture](guide/architecture.md) — system design and scoring
-- [Data Format](guide/data-format.md) — JSON schemas
-- [Cost Analysis](guide/cost-analysis.md) — per-run costs and safety nets
-- [Runbook](help/runbook.md) — troubleshooting
-- [Contributing](project/contributing.md)
-- [Security](project/security.md)
-- [Licenses](project/licenses.md)
+=== "All instances"
+
+    ![Dashboard with summary tiles, filters and the instance table](assets/dashboard.webp)
+
+=== "Side by side"
+
+    ![Two instances compared by specs, price, raw results, score and value](assets/compare.webp)
+
+=== "History"
+
+    ![Score history of one instance with a table of its runs](assets/history.webp)
+
+<p class="fine">Screenshots and clip show the public dashboard with results generated on 29 December 2026. The dashboard has a dark theme only.</p>
