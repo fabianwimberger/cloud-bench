@@ -2,11 +2,9 @@
 icon: lucide/file-text
 ---
 
-# Data Format
+# Data format
 
-## Overview
-
-Benchmark data is persisted on the `benchmark-data` branch and served to the frontend as static JSON.
+Results are stored on the `benchmark-data` branch and served to the dashboard as static JSON.
 
 ```
 data/                                    # On benchmark-data branch
@@ -23,9 +21,9 @@ frontend/public/data/                    # Built during deploy
 └── manifest.json                        # Copy of manifest
 ```
 
-## Per-Run Summary (v2.0)
+## Per-run summary (v2.0)
 
-~5KB per run. Provider-specific, used as input for merging.
+About 5 KB per run, one provider, used as input for merging. Here `value` is the CPU score per monthly price.
 
 ```json
 {
@@ -50,7 +48,8 @@ frontend/public/data/                    # Built during deploy
           "multi_core": 21.0,
           "memory": 50.3,
           "disk": 77.9,
-          "overall": 40.5
+          "overall": 40.5,
+          "overall_no_disk": 34.7
         },
         "metrics": {
           "cpu_single_events": 876.43,
@@ -59,7 +58,8 @@ frontend/public/data/                    # Built during deploy
           "disk_iops": 19306.27
         },
         "pricing": { "hourly": 0.0048, "monthly": 2.99 },
-        "value": 13.5,
+        "value": 7.06,
+        "value_no_disk": 11.6,
         "specs": { "vcpu": 2, "ram_gb": 4, "disk_gb": 40, "arch": "X86", "tenancy": "shared" }
       }
     ],
@@ -68,13 +68,13 @@ frontend/public/data/                    # Built during deploy
       "multi_core": [21.0, 100, 77.4],
       "memory": [50.3, 100, 51.1],
       "disk": [77.9, 100, 88.1],
-      "value": [13.5, 13.9, 19.6]
+      "value": [7.06, 5.13, 12.93]
     }
   }
 }
 ```
 
-## Per-Run Detail (v2.0)
+## Per-run detail (v2.0)
 
 Full data including raw metrics and system info.
 
@@ -108,13 +108,13 @@ Full data including raw metrics and system info.
 }
 ```
 
-## Merged Benchmark Data (v2.0)
+## Merged benchmark data (v2.0)
 
 Cross-provider view built by `merge_summaries.py`. This is what the dashboard loads.
 
 - Raw metrics are **averaged** across all historical runs per instance
 - Scores are **rescaled** against the global maximum across all providers
-- Pricing is **normalized to USD**
+- Prices stay in the **native currency** of each instance (`currency` field); `value` is calculated from the price in USD
 
 ```json
 {
@@ -122,9 +122,9 @@ Cross-provider view built by `merge_summaries.py`. This is what the dashboard lo
   "metadata": {
     "generated_at": "2026-03-21T19:00:00Z",
     "run_count": 19,
-    "currency": "USD",
     "providers": ["hetzner", "aws", "ovhcloud"],
-    "exchange_rates": { "usd_to_eur": 0.8654, "eur_to_usd": 1.1555 }
+    "exchange_rates": { "usd_to_eur": 0.8654, "eur_to_usd": 1.1555 },
+    "benchmark_profile": "standard"
   },
   "summary": {
     "labels": ["CX23", "t3.micro", "D2-4", "..."],
@@ -135,7 +135,8 @@ Cross-provider view built by `merge_summaries.py`. This is what the dashboard lo
         "region": "fsn1",
         "scores": { "single_core": 21.2, "multi_core": 21.0, "memory": 50.3, "disk": 77.9, "overall": 40.5 },
         "metrics": { "cpu_single_events": 876.43, "cpu_multi_events": 1721.55, "memory_mib_per_sec": 14892.30, "disk_iops": 19306.27 },
-        "pricing": { "hourly": 0.0055, "monthly": 3.45 },
+        "pricing": { "hourly": 0.0048, "monthly": 2.99 },
+        "currency": "EUR",
         "value": 11.7,
         "specs": { "vcpu": 2, "ram_gb": 4, "disk_gb": 40, "arch": "X86", "tenancy": "shared" }
       }
@@ -146,7 +147,7 @@ Cross-provider view built by `merge_summaries.py`. This is what the dashboard lo
 
 ## Manifest (v3.0)
 
-Index of all historical runs. Persisted on the `benchmark-data` branch.
+Index of all runs. Stored on the `benchmark-data` branch.
 
 ```json
 {
@@ -173,7 +174,7 @@ Index of all historical runs. Persisted on the `benchmark-data` branch.
 
 ## History (v3.0)
 
-Pre-built per-instance history for the dashboard's history view. Built by `build_history.py`.
+History per instance for the dashboard's history view, built by `build_history.py`.
 
 ```json
 {
@@ -204,8 +205,8 @@ Pre-built per-instance history for the dashboard's history view. Built by `build
 
 ## `provider_attributes`
 
-Extensible field for provider-specific data. No schema changes needed when adding new providers — include whatever fields are relevant (architecture, OS, kernel, burstable flags, etc.).
+Free-form field for provider details such as architecture, OS or kernel.
 
 ## Currency
 
-Prices are stored in the provider's native currency (EUR for Hetzner/OVHcloud, USD for AWS). Exchange rates from ECB are included in metadata. The merged `benchmark-data.json` normalizes everything to USD. The frontend allows toggling between EUR and USD.
+Prices are stored in the provider's own currency: EUR for Hetzner, OVHcloud and UpCloud, USD for AWS, OCI, GCP and Azure. ECB exchange rates are included in the metadata, and the dashboard converts for display.

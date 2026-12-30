@@ -2,122 +2,112 @@
 icon: lucide/network
 ---
 
-# Architecture
+# How it works
+
+GitHub Actions creates the servers, Ansible benchmarks them, Python scores the results and GitHub Pages shows them.
 
 ## Pipeline
 
-```
-config/instances.yaml            # Single source of truth for instances & pricing
-        │
-        ▼
-┌── Terraform ──────────────┐
-│  modules/hetzner/          │   Provisions servers, SSH keys, firewalls
-│  modules/aws/              │   EC2 instances, security groups, key pairs
-│  modules/ovhcloud/         │   OpenStack instances, key pairs (no security groups)
-│  modules/upcloud/          │   Cloud Servers with their plan storage, firewall rules
-│  modules/oci/              │   OCI instances, VCN, subnets, security lists
-│  modules/gcp/              │   GCE instances, firewall rules, service accounts
-│  modules/azure/            │   VMs, resource groups, NSGs, public IPs
-└────────────┬──────────────┘
-             ▼
-┌── Ansible ────────────────┐
-│  playbooks/benchmark.yml   │   Runs sysbench (CPU, RAM) + fio (Disk)
-└────────────┬──────────────┘   5 runs each, takes median
-             ▼
-┌── Python ─────────────────┐
-│  process_results.py        │   Normalizes, scores, outputs JSON/CSV/Markdown
-│  update_manifest.py        │   Indexes run into manifest.json
-│  build_history.py          │   Builds per-instance history from all runs
-│  merge_summaries.py        │   Merges providers, averages metrics across runs
-└────────────┬──────────────┘
-             ▼
-┌── Frontend ───────────────┐
-│  React + Vite + Chart.js   │   Dashboard on GitHub Pages
-└───────────────────────────┘
+```mermaid
+flowchart TB
+  C[("instances.yaml<br/>types and prices")]:::store --> T[Terraform<br/>create servers]
+  T --> A[Ansible<br/>sysbench, fio]
+  A --> P[Python<br/>score and price]
+  P --> B[("benchmark-data<br/>branch, all runs")]:::store
+  B --> M[Merge<br/>all runs]
+  M --> D([Dashboard<br/>GitHub Pages]):::out
+  classDef store fill:#8b74d626,stroke:#8b74d6
+  classDef out fill:#8b74d666,stroke:#8b74d6
 ```
 
-## Data Persistence
+`config/instances.yaml` is the single source of truth for instance types and prices. All runs are kept on the `benchmark-data` branch, see [Data format](data-format.md).
 
-All benchmark data lives on the `benchmark-data` branch:
+## Life of a run
 
+```mermaid
+sequenceDiagram
+  participant G as Actions
+  participant C as Cloud
+  participant S as Servers
+  G->>C: provision
+  C->>S: create
+  G->>S: run benchmarks
+  S-->>G: result files
+  G->>C: destroy
+  G->>C: verify cleanup
 ```
-data/
-├── manifest.json                              # Index of all runs (schema v3.0)
-└── runs/
-    └── <timestamp>-<provider>-<region>/
-        ├── raw/                               # Raw benchmark JSON per instance
-        ├── summary.json                       # Scored summary for this run
-        └── detail.json                        # Full metrics + provider attributes
-```
 
-The deploy step merges all runs into `benchmark-data.json` and `history.json` for the frontend.
+**Provision.** Terraform creates one server per selected instance type, with a new SSH key and SSH access limited to the runner's IP (OVHcloud has no firewall rules).
+
+**Benchmark and collect.** Ansible runs each test 5 times, keeps the median and fetches one JSON file per server.
+
+**Destroy.** `terraform destroy` runs in a step with `if: always()`, so it is attempted even if the benchmark failed.
+
+**Verify.** For Hetzner and AWS the workflow asks the provider whether servers are left. For the other five it checks that none remain in the Terraform state.
+
+**Store.** A single-provider run (**Run Benchmarks**) commits the results before it destroys the servers. **Benchmark All Providers** commits them after all providers have been cleaned up.
+
+## Terraform modules
+
+| Module in `terraform/modules/` | Creates |
+|---|---|
+| `hetzner` | Servers, SSH keys, firewalls |
+| `aws` | EC2 instances, security groups, key pairs |
+| `ovhcloud` | OpenStack instances, key pairs (no security groups) |
+| `upcloud` | Cloud Servers with their plan storage, firewall rules |
+| `oci` | Instances, VCN, subnets, security lists |
+| `gcp` | Compute Engine instances, firewall rules |
+| `azure` | VMs, resource groups, network security groups, public IPs |
+
+## Python steps
+
+| Script in `scripts/` | Does |
+|---|---|
+| `process_results.py` | Normalizes and scores one run; writes JSON, CSV and Markdown |
+| `update_manifest.py` | Adds the run to `manifest.json` |
+| `merge_summaries.py` | Merges providers and averages metrics over all runs |
+| `build_history.py` | Builds the history per instance |
+
+The dashboard is React, Vite and Chart.js.
 
 ## Benchmarks
 
-| Component | Tool | Command |
-|-----------|------|---------|
-| CPU (single) | sysbench | `sysbench cpu --cpu-max-prime=20000 --threads=1` |
-| CPU (multi) | sysbench | `sysbench cpu --cpu-max-prime=20000 --threads=<nproc>` |
-| Memory read | sysbench | `sysbench memory --memory-oper=read --memory-total-size=1G` |
-| Memory write | sysbench | `sysbench memory --memory-oper=write --memory-total-size=1G` |
-| Disk IOPS | fio | `fio --rw=randread --bs=4k --iodepth=32 --direct=1 --runtime=20` |
+| Component | Command |
+|---|---|
+| CPU, single thread | `sysbench cpu --cpu-max-prime=20000 --threads=1` |
+| CPU, all threads | `sysbench cpu --cpu-max-prime=20000 --threads=<nproc>` |
+| Memory read | `sysbench memory --memory-oper=read --memory-total-size=1G` |
+| Memory write | `sysbench memory --memory-oper=write --memory-total-size=1G` |
+| Disk IOPS | `fio --rw=randread --bs=4k --iodepth=32 --direct=1 --runtime=20` |
 
-All benchmarks run on Ubuntu 24.04. Each test runs 5 times, median is used.
+All runs use Ubuntu 24.04. Each test runs 5 times and the median is used.
 
 ## Scoring
 
-Scores are normalized 0-100 relative to the best performer across all instances.
+Scores run from 0 to 100, relative to the best result across all instances.
 
 ```
-CPU Score     = (Single Core + Multi Core) / 2
-Overall Score = CPU * 0.40 + Memory * 0.35 + Disk * 0.25
-Value Score   = Overall Score / Monthly Price
+CPU score     = (single core + multi core) / 2
+Overall score = CPU * 0.40 + memory * 0.35 + disk * 0.25
+Value         = overall score / monthly price in USD
 ```
 
-### Metric Averaging
+The dashboard's value column leaves disk out by default: it divides the mean of single-core, multi-core and memory scores by the monthly price. The **Value formula** filter switches to the overall score with disk.
 
-When multiple benchmark runs exist for an instance, raw metrics (CPU events, memory throughput, disk IOPS) are averaged across all runs before scoring. This reduces noise from single-run variance. Scores are then recalculated from the averaged metrics.
-
-### Cross-Provider Rescaling
-
-When merging results from multiple providers, all scores are rescaled against the global maximum so instances from different providers are directly comparable. Pricing is normalized to USD using ECB exchange rates.
-
-## Data Formats
-
-- **Summary** (~5KB): scores, pricing, specs — loads fast for the dashboard
-- **Detail**: full raw metrics + `provider_attributes` for extensibility
-- **Manifest** (v3.0): index of all historical runs with `instance_index` for lookups
-- **History** (v3.0): pre-built per-instance time series for the history view
-
-See [data-format.md](data-format.md) for full schemas.
-
-## Security
-
-- Fresh Ed25519 SSH key generated per run, never reused
-- Firewall/security group/NSG allows SSH from runner IP only (Hetzner, AWS, UpCloud, OCI, GCP, Azure)
-- OVHcloud does not support security groups — SSH key auth only
-- `if: always()` cleanup in CI ensures infrastructure destruction
-- Verify Cleanup step confirms resources are gone via provider APIs after destroy
-- Provider secrets passed via `TF_VAR_` environment variables, never on command line
-- Orphan cleanup workflows: manual trigger (all providers)
-- Dedicated project/IAM user/OpenStack user/compartment/service principal recommended for isolation
+Raw metrics (CPU events, memory throughput, disk IOPS) are averaged over all `standard` runs of an instance before scoring, to reduce the noise of single runs. When providers are merged, scores are rescaled against the best result of all of them.
 
 ## Workflows
 
 | Workflow | Trigger | Purpose |
-|----------|---------|---------|
-| `benchmark-all.yml` | Manual | Run all providers in parallel: provision → benchmark → cleanup → persist to `benchmark-data` branch → deploy |
-| `benchmark.yml` | Manual | Single provider benchmark pipeline: provision → benchmark → process → deploy |
-| `validate.yml` | Push/PR | CI: terraform, ansible, python (ruff/mypy/pytest), frontend, trivy |
+|---|---|---|
+| `benchmark.yml` | Manual | One provider: provision, benchmark, process, clean up, deploy |
+| `benchmark-all.yml` | Manual | All providers in parallel, then store and deploy |
+| `cost-guard.yml` | Called | Cost estimate; blocks more than $5 or 15 instances |
+| `validate.yml` | Push, PR, manual | CI: Terraform, Ansible, Python (ruff, mypy, pytest), frontend, Trivy |
 | `pr-check.yml` | PR | Terraform format, init, validate, plan |
-| `cost-guard.yml` | Called | Reusable cost estimation (blocks >$5 or >15 instances) |
-| `deploy-ui.yml` | Manual | Rebuild and deploy frontend and docs to GitHub Pages |
-| `docs.yml` | Push/PR | Build documentation on PR; on main build dashboard and docs and deploy to GitHub Pages |
-| `update-pricing.yml` | Manual | Fetch live pricing from provider APIs + ECB exchange rates |
-| `cleanup-hetzner.yml` | Manual | Delete orphaned Hetzner servers older than 2 hours |
-| `cleanup-aws.yml` | Manual | Terminate orphaned AWS instances older than 2 hours |
-| `cleanup-ovhcloud.yml` | Manual | Terminate orphaned OVHcloud instances older than 2 hours |
-| `cleanup-upcloud.yml` | Manual | Delete all UpCloud benchmark servers and their storage |
-| `cleanup-oci.yml` | Manual | Terminate orphaned OCI instances older than 2 hours |
-| `cleanup-gcp.yml` | Manual | Delete orphaned GCP instances older than 2 hours |
-| `cleanup-azure.yml` | Manual | Delete orphaned Azure resource groups older than 2 hours |
+| `docs.yml` | PR, push to main, manual | Build the docs; on main deploy dashboard and docs |
+| `deploy-ui.yml` | Manual | Rebuild and deploy dashboard and docs |
+| `update-pricing.yml` | Manual | Fetch current prices and ECB exchange rates |
+| `cleanup-<provider>.yml` | Manual | Remove [leftover servers](../help/runbook.md#resources-are-still-running) |
+
+The safeguards around these runs are listed under [Security](../project/security.md).

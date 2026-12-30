@@ -2,357 +2,338 @@
 icon: lucide/cloud
 ---
 
-# Setup Guide
+# Setup guide
 
-## Prerequisites
+Run benchmarks on your own provider accounts, either from GitHub Actions or from your machine.
 
-- GitHub account (for Actions-based benchmarking)
-- Account with one or more providers: Hetzner Cloud, AWS, OVHcloud, UpCloud, Oracle Cloud (OCI), Google Cloud Platform (GCP), Microsoft Azure
+You need a GitHub account and an account with at least one of: Hetzner Cloud, AWS, OVHcloud, UpCloud, Oracle Cloud (OCI), Google Cloud Platform (GCP), Microsoft Azure.
 
-## Hetzner Setup
+!!! warning "This creates billed resources"
 
-### 1. Clone the repository
+    A run creates real servers. Set the budget alert in step 3 before the first run, and check the provider console if a run fails.
 
-```bash
-git clone https://github.com/fabianwimberger/cloud-bench.git
-cd cloud-bench
-```
+## 1. Get your own copy
 
-### 2. Create a dedicated Hetzner project
+Fork the repository on GitHub. Secrets, workflows and results belong to your copy.
 
-In [Hetzner Console](https://console.hetzner.cloud/), create a new project (e.g. "cloud-bench"). This isolates costs and makes cleanup easy.
+To publish the dashboard from your fork, set **Settings > Pages > Source** to **GitHub Actions**.
 
-### 3. Generate an API token
+## 2. Prepare the provider account
 
-In your project: **Security > API Tokens > Generate API Token** (Read & Write).
+Do the console steps for your provider and note the values for the secrets.
 
-### 4. Add the secret to GitHub
+=== "Hetzner"
 
-**Repository Settings > Secrets and variables > Actions** — add `HCLOUD_TOKEN`.
+    1. In the [Hetzner Console](https://console.hetzner.cloud/), create a new project (for example `cloud-bench`). It isolates costs and makes cleanup easy.
+    2. In the project, open **Security > API Tokens > Generate API Token** with **Read & Write** access.
 
-### 5. Set a billing alert
+    | Secret | Value |
+    |---|---|
+    | `HCLOUD_TOKEN` | The API token |
 
-In Hetzner Console, set an alert at e.g. €10 as a safety net.
+    Default region: `fsn1` (Falkenstein).
 
-### 6. Run
+=== "AWS"
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `hetzner`.
+    1. In AWS IAM, create a user (for example `cloud-bench`) with programmatic access.
+    2. Attach a policy that allows:
+        - `ec2:*` (scoped to `cloud-bench` tagged resources if desired)
+        - `pricing:GetProducts` (for automated pricing updates)
 
-## AWS Setup
+    | Secret | Value |
+    |---|---|
+    | `AWS_ACCESS_KEY_ID` | Access key of the IAM user |
+    | `AWS_SECRET_ACCESS_KEY` | Its secret key |
 
-### 1. Create a dedicated IAM user
+    Default region: `eu-central-1` (Frankfurt).
 
-In AWS IAM, create a user (e.g. `cloud-bench`) with programmatic access. Attach a policy with permissions for:
-- `ec2:*` (scoped to `cloud-bench` tagged resources if desired)
-- `pricing:GetProducts` (for automated pricing updates)
+=== "OVHcloud"
 
-### 2. Add secrets to GitHub
+    1. In the [OVHcloud Control Panel](https://www.ovh.com/manager/), open **Public Cloud > Project Management > Users & Roles** and create a user with the appropriate rights.
+    2. Download the OpenStack RC file, or note the username, password and project ID.
 
-**Repository Settings > Secrets and variables > Actions** — add:
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
+    | Secret | Value |
+    |---|---|
+    | `OVH_OPENSTACK_USERNAME` | OpenStack username (format `user-xxxxx`) |
+    | `OVH_OPENSTACK_PASSWORD` | Its password |
+    | `OVH_CLOUD_PROJECT_ID` | **Public Cloud > Project Settings** |
 
-### 3. Set a budget alert
+    Default region: `DE1` (Frankfurt).
 
-In AWS Budgets, create a cost budget at e.g. $10 as a safety net.
+    !!! warning "No security groups"
 
-### 4. Run
+        OVHcloud uses the OpenStack API without security groups here. Instances are protected by SSH key authentication only.
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `aws` and region `eu-central-1`.
+=== "UpCloud"
 
-## OVHcloud Setup
+    1. In the [UpCloud Control Panel](https://hub.upcloud.com/), open **People** and create a subaccount with **API connections** allowed. The main account works too, but a subaccount keeps the benchmark credentials separate.
+    2. Make sure the account is billed in EUR, because the price list comes in the account currency.
 
-### 1. Create OpenStack credentials
+    | Secret | Value |
+    |---|---|
+    | `UPCLOUD_USERNAME` | API user |
+    | `UPCLOUD_PASSWORD` | Its password |
 
-In [OVHcloud Control Panel](https://www.ovh.com/manager/), go to **Public Cloud > Project Management > Users & Roles** and create a user with the appropriate rights.
+    The same two secrets let the pricing update read UpCloud's price list.
 
-### 2. Get OpenStack credentials
+    Default region: `de-fra1` (Frankfurt).
 
-Download the OpenStack RC file or note the:
-- Username (format: `user-xxxxx`)
-- Password
-- Project ID (found in Public Cloud > Project Settings)
+    Starter and Premium plans are billed per hour whether the server is running or stopped, so a run costs a full hour per server.
 
-### 3. Add secrets to GitHub
+=== "OCI"
 
-**Repository Settings > Secrets and variables > Actions** — add:
-- `OVH_OPENSTACK_USERNAME`
-- `OVH_OPENSTACK_PASSWORD`
-- `OVH_CLOUD_PROJECT_ID`
+    1. Sign up at [cloud.oracle.com](https://cloud.oracle.com/). New accounts get an Always Free tier plus $300 in credits for 30 days.
+    2. **Identity & Security > Compartments > Create Compartment**: name `cloud-bench`, description "Cloud benchmark resources". Note the **compartment OCID**.
+    3. **Identity & Security > Users > Create User**: name `cloud-bench`, description "Cloud-bench automation user".
+    4. **Identity & Security > Groups > Create Group**: name `cloud-bench-group`, and add the `cloud-bench` user.
+    5. **Identity & Security > Policies > Create Policy**, in the root compartment, name `cloud-bench-policy`, one statement per line:
 
-### 4. Set a budget alert
+        ```
+        Allow group cloud-bench-group to manage virtual-network-family in compartment cloud-bench
+        Allow group cloud-bench-group to manage instance-family in compartment cloud-bench
+        Allow group cloud-bench-group to read app-catalog-listing in compartment cloud-bench
+        Allow group cloud-bench-group to use image-family in compartment cloud-bench
+        ```
 
-In OVHcloud Control Panel, set a budget alert as a safety net.
+    6. **Identity & Security > Users > cloud-bench > API keys > Add API key**: choose "Generate API key pair", download the private key (`.pem`) and note the **fingerprint**.
 
-### 5. Run
+    | Secret | Where to find it |
+    |---|---|
+    | `OCI_TENANCY_OCID` | Profile > Tenancy, copy the OCID |
+    | `OCI_USER_OCID` | Identity > Users > cloud-bench, copy the OCID |
+    | `OCI_FINGERPRINT` | Shown after adding the API key (`aa:bb:cc:...`) |
+    | `OCI_PRIVATE_KEY` | Content of the `.pem` file, including BEGIN/END lines |
+    | `OCI_COMPARTMENT_ID` | Identity > Compartments > cloud-bench, copy the OCID |
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `ovhcloud` and region `DE1`.
+    Default region: `eu-frankfurt-1` (Frankfurt).
 
-Note: OVHcloud uses the OpenStack API and does not support security groups. Instances are protected by SSH key authentication only.
+    ??? info "What the policy allows"
 
-## UpCloud Setup
+        VCN, subnet, security list and gateway (`virtual-network-family`), compute instances (`instance-family`) and the Ubuntu image lookup (`image-family`, `app-catalog-listing`), all limited to the `cloud-bench` compartment.
 
-### 1. Create an API user
+=== "GCP"
 
-In the [UpCloud Control Panel](https://hub.upcloud.com/), go to **People** and create a subaccount with **API connections** allowed. The main account works too, but a subaccount keeps the benchmark credentials separate.
+    1. In the [Google Cloud Console](https://console.cloud.google.com/), create a new project (for example `cloud-bench`). It isolates resources and billing.
+    2. In **APIs & Services > Library**, enable **Compute Engine API** and **Cloud Billing API** (for automated pricing updates).
+    3. **IAM & Admin > Service Accounts > Create Service Account**: name `cloud-bench`, description "Cloud benchmark automation". Grant:
+        - **Compute Admin** (creates instances and firewall rules)
+        - **Compute Viewer** (read-only access to compute resources)
+        - **Billing Account Viewer** (pricing data)
+    4. **IAM & Admin > Service Accounts > cloud-bench > Keys > Add Key > Create New Key**: choose JSON and download the file.
 
-### 2. Add secrets to GitHub
+    | Secret | Where to find it |
+    |---|---|
+    | `GCP_PROJECT_ID` | Project selector: the project ID, not the name |
+    | `GCP_CREDENTIALS` | The entire JSON content of the key file |
 
-**Repository Settings > Secrets and variables > Actions** — add:
-- `UPCLOUD_USERNAME`
-- `UPCLOUD_PASSWORD`
+    Default region: `europe-west3` (Frankfurt).
 
-The same two secrets let the pricing update read UpCloud's price list.
+=== "Azure"
 
-### 3. Limit the spend
+    1. In the [Azure Portal](https://portal.azure.com/), a dedicated subscription makes cost tracking and cleanup easier. No resource group is needed: Terraform creates its own for each run.
+    2. Create a service principal. The password is shown only once.
 
-UpCloud is prepaid: only the credit on the account can be spent, which already caps the cost of a failed cleanup.
+        ```bash
+        az ad sp create-for-rbac --name cloud-bench \
+          --role Contributor \
+          --scopes /subscriptions/<YOUR_SUBSCRIPTION_ID>
+        ```
 
-### 4. Run
+    | Secret | Where to find it |
+    |---|---|
+    | `AZURE_SUBSCRIPTION_ID` | Azure Portal > Subscriptions |
+    | `AZURE_CLIENT_ID` | `appId` in the command output |
+    | `AZURE_CLIENT_SECRET` | `password` in the command output |
+    | `AZURE_TENANT_ID` | `tenant` in the command output |
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `upcloud` and region `de-fra1`.
+    Default region: `northeurope` (Dublin).
 
-Note: Starter and Premium plans are billed per hour whether the server is running or stopped, so a run costs a full hour per server. The account behind the credentials has to be billed in EUR, because the price list comes in the account currency.
+    !!! warning "Core quota"
 
-## OCI (Oracle Cloud) Setup
+        **Run Benchmarks** stops if the selected instances need more than 4 regional cores. All seven configured types need 18. Pick fewer instances, or raise your Azure quota and set the repository variable `AZURE_MAX_REGIONAL_CORES`.
 
-### 1. Create an Oracle Cloud account
+## 3. Add the secrets and a budget alert
 
-Sign up at [cloud.oracle.com](https://cloud.oracle.com/). New accounts get an Always Free tier plus $300 in credits for 30 days.
+In your fork, open **Settings > Secrets and variables > Actions** and add the secrets from step 2.
 
-### 2. Create a dedicated compartment
+Then set a budget alert at the provider:
 
-Compartments isolate resources and let you scope permissions tightly.
+| Provider | Where | Suggested limit |
+|---|---|---|
+| Hetzner | Hetzner Console billing alert | €10 |
+| AWS | AWS Budgets, cost budget | $10 |
+| OVHcloud | OVHcloud Control Panel budget alert | €10 |
+| UpCloud | Prepaid: only the account credit can be spent | €10 |
+| OCI | **Billing & Cost Management > Budgets** | $10 |
+| GCP | **Billing > Budgets & alerts** | $10 |
+| Azure | **Cost Management + Billing > Budgets** | $10 |
 
-**Identity & Security > Compartments > Create Compartment**:
-- Name: `cloud-bench`
-- Description: Cloud benchmark resources
+## 4. Run
 
-Note the **Compartment OCID** — this is your `OCI_COMPARTMENT_ID`.
+Open **Actions > Run Benchmarks > Run workflow** and choose the provider. Leave the region empty to use the default shown in step 2.
 
-### 3. Create a dedicated user and group
-
-**Identity & Security > Users > Create User**:
-- Name: `cloud-bench`
-- Description: Cloud-bench automation user
-
-**Identity & Security > Groups > Create Group**:
-- Name: `cloud-bench-group`
-- Add the `cloud-bench` user to this group
-
-### 4. Create a least-privilege policy
-
-**Identity & Security > Policies > Create Policy** (create it in the root compartment):
-- Name: `cloud-bench-policy`
-- Statements (one per line):
-
-```
-Allow group cloud-bench-group to manage virtual-network-family in compartment cloud-bench
-Allow group cloud-bench-group to manage instance-family in compartment cloud-bench
-Allow group cloud-bench-group to read app-catalog-listing in compartment cloud-bench
-Allow group cloud-bench-group to use image-family in compartment cloud-bench
-```
-
-This grants only what the Terraform module needs: VCN/subnet/security list/gateway (virtual-network-family), compute instances (instance-family), and Ubuntu image lookup (image-family, app-catalog-listing) — scoped to the `cloud-bench` compartment only.
-
-### 5. Generate an API signing key
-
-Navigate to the `cloud-bench` user: **Identity & Security > Users > cloud-bench > API keys > Add API key**.
-
-Choose "Generate API key pair", download the private key (`.pem`), and note the **fingerprint**.
-
-### 6. Collect required identifiers
-
-| Secret | Where to find it |
+| Input | Meaning |
 |---|---|
-| `OCI_TENANCY_OCID` | Profile > Tenancy — copy the OCID |
-| `OCI_USER_OCID` | Identity > Users > cloud-bench — copy the OCID |
-| `OCI_FINGERPRINT` | Shown after adding the API key (`aa:bb:cc:...`) |
-| `OCI_PRIVATE_KEY` | The `.pem` file content (including BEGIN/END lines) |
-| `OCI_COMPARTMENT_ID` | Identity > Compartments > cloud-bench — copy the OCID |
+| `instances` | `all`, or comma-separated instance IDs |
+| `default_region` | Region for all instances, empty for the default |
+| `instance_regions` | JSON per instance, for example `{"cx23":"nbg1"}` |
+| `skip_cost_guard` | Skips the cost check. Not recommended |
+| `profile` | `standard` (published scores) or `sustained` ([longer runs](../guide/configuration.md#benchmark-profiles)) |
 
-### 7. Add secrets to GitHub
+**Actions > Benchmark All Providers** runs all seven at once. It prints a cost estimate but does not block an expensive run.
 
-**Repository Settings > Secrets and variables > Actions** — add all five secrets above.
+A successful run ends with the cleanup job passing its **Verify Cleanup** step.
 
-### 8. Set a budget alert
+## Run from your machine
 
-In OCI Console, go to **Billing & Cost Management > Budgets** and create a budget at e.g. $10.
+The same pipeline without GitHub Actions. To benchmark the machine you are on instead, see [Local benchmark](local-benchmark.md).
 
-### 9. Run
+You need Terraform 1.10 or newer, Ansible, Python 3 and [uv](https://docs.astral.sh/uv/), inside a clone of the repository.
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `oci` and region `eu-frankfurt-1`.
+=== "Hetzner"
 
-## GCP Setup
+    ```bash
+    export HCLOUD_TOKEN="your-token"
+    ./scripts/run-local.sh
+    ```
 
-### 1. Create a dedicated GCP project
+=== "AWS"
 
-In [Google Cloud Console](https://console.cloud.google.com/), create a new project (e.g., "cloud-bench"). This isolates resources and makes billing tracking easier.
+    ```bash
+    export AWS_ACCESS_KEY_ID="your-key"
+    export AWS_SECRET_ACCESS_KEY="your-secret"
+    PROVIDER=aws ./scripts/run-local.sh
+    ```
 
-### 2. Enable required APIs
+=== "OVHcloud"
 
-Navigate to **APIs & Services > Library** and enable:
-- Compute Engine API
-- Cloud Billing API (for automated pricing updates)
+    ```bash
+    export OVH_OPENSTACK_USERNAME="user-xxxxx"
+    export OVH_OPENSTACK_PASSWORD="your-password"
+    export OVH_CLOUD_PROJECT_ID="your-project-id"
+    PROVIDER=ovhcloud ./scripts/run-local.sh
+    ```
 
-### 3. Create a service account
+=== "UpCloud"
 
-**IAM & Admin > Service Accounts > Create Service Account**:
-- Name: `cloud-bench`
-- Description: Cloud benchmark automation
+    ```bash
+    export UPCLOUD_USERNAME="your-api-user"
+    export UPCLOUD_PASSWORD="your-password"
+    PROVIDER=upcloud ./scripts/run-local.sh
+    ```
 
-Grant the following roles:
-- **Compute Admin** (for creating instances and firewall rules)
-- **Compute Viewer** (read-only access to compute resources)
-- **Billing Account Viewer** (for pricing data)
+=== "OCI"
 
-### 4. Create and download a service account key
+    ```bash
+    export OCI_TENANCY_OCID="ocid1.tenancy.oc1..xxx"
+    export OCI_USER_OCID="ocid1.user.oc1..xxx"
+    export OCI_FINGERPRINT="aa:bb:cc:..."
+    export OCI_PRIVATE_KEY="$(cat ~/.oci/oci_api_key.pem)"
+    export OCI_COMPARTMENT_ID="ocid1.compartment.oc1..xxx"
+    PROVIDER=oci ./scripts/run-local.sh
+    ```
 
-**IAM & Admin > Service Accounts > cloud-bench > Keys > Add Key > Create New Key**.
+=== "GCP"
 
-Choose JSON format and download the key file.
+    ```bash
+    export GCP_PROJECT_ID="your-project-id"
+    export GCP_CREDENTIALS="$(cat /path/to/service-account-key.json)"
+    PROVIDER=gcp ./scripts/run-local.sh
+    ```
 
-### 5. Collect required identifiers
+=== "Azure"
 
-| Secret | Where to find it |
-|---|---|
-| `GCP_PROJECT_ID` | Project selector dropdown — the project ID (not name) |
-| `GCP_CREDENTIALS` | The entire JSON content of the downloaded key file |
+    ```bash
+    export AZURE_SUBSCRIPTION_ID="your-subscription-id"
+    export AZURE_CLIENT_ID="your-client-id"
+    export AZURE_CLIENT_SECRET="your-client-secret"
+    export AZURE_TENANT_ID="your-tenant-id"
+    PROVIDER=azure ./scripts/run-local.sh
+    ```
 
-### 6. Add secrets to GitHub
+The script detects your public IP for the firewall (or takes `ALLOWED_SSH_IPS`), provisions, benchmarks, processes the results into `frontend/public/data/` and asks whether to destroy the servers. It uses `~/.ssh/id_ed25519`, or `SSH_KEY_PATH`, and creates that key if it is missing. `REGION` overrides the default region.
 
-**Repository Settings > Secrets and variables > Actions** — add:
-- `GCP_PROJECT_ID` — the project ID string
-- `GCP_CREDENTIALS` — the full JSON service account key
+!!! warning "A stopped script leaves servers running"
 
-### 7. Set a budget alert
+    If the script fails or you interrupt it before the destroy question, nothing is removed. Destroy the resources yourself, see the [Runbook](../help/runbook.md#resources-are-still-running).
 
-In GCP Console, go to **Billing > Budgets & alerts** and create a budget at e.g. $10.
+## Check your Terraform setup
 
-### 8. Run
+A plan shows what would be created, without creating it. Each provider has its own directory under `terraform/providers/`. The plan reads `~/.ssh/id_ed25519.pub`, and `203.0.113.1/32` is a placeholder for your IP.
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `gcp` and region `europe-west3`.
+=== "Hetzner"
 
-## Azure Setup
+    ```bash
+    export TF_VAR_hcloud_token="$HCLOUD_TOKEN"
+    cd terraform/providers/hetzner
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-### 1. Create a dedicated resource group (optional but recommended)
+=== "AWS"
 
-In [Azure Portal](https://portal.azure.com/), a dedicated subscription or resource group makes cost tracking and cleanup straightforward. The Terraform module creates its own resource group per run, so no manual group creation is required.
+    ```bash
+    export TF_VAR_aws_access_key_id="$AWS_ACCESS_KEY_ID"
+    export TF_VAR_aws_secret_access_key="$AWS_SECRET_ACCESS_KEY"
+    cd terraform/providers/aws
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-### 2. Create a service principal
+=== "OVHcloud"
 
-```bash
-az ad sp create-for-rbac --name cloud-bench \
-  --role Contributor \
-  --scopes /subscriptions/<YOUR_SUBSCRIPTION_ID>
-```
+    ```bash
+    export TF_VAR_ovh_openstack_username="$OVH_OPENSTACK_USERNAME"
+    export TF_VAR_ovh_openstack_password="$OVH_OPENSTACK_PASSWORD"
+    export TF_VAR_ovh_cloud_project_id="$OVH_CLOUD_PROJECT_ID"
+    cd terraform/providers/ovhcloud
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-This outputs `appId` (client ID), `password` (client secret), `tenant` (tenant ID). Note them — the password is shown only once.
+=== "UpCloud"
 
-### 3. Collect required identifiers
+    ```bash
+    export TF_VAR_upcloud_username="$UPCLOUD_USERNAME"
+    export TF_VAR_upcloud_password="$UPCLOUD_PASSWORD"
+    cd terraform/providers/upcloud
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-| Secret | Where to find it |
-|---|---|
-| `AZURE_SUBSCRIPTION_ID` | Azure Portal → Subscriptions — copy the Subscription ID |
-| `AZURE_CLIENT_ID` | Output `appId` from the `az ad sp create-for-rbac` command |
-| `AZURE_CLIENT_SECRET` | Output `password` from the `az ad sp create-for-rbac` command |
-| `AZURE_TENANT_ID` | Output `tenant` from the `az ad sp create-for-rbac` command |
+=== "OCI"
 
-### 4. Add secrets to GitHub
+    ```bash
+    export TF_VAR_oci_tenancy_ocid="$OCI_TENANCY_OCID"
+    export TF_VAR_oci_user_ocid="$OCI_USER_OCID"
+    export TF_VAR_oci_fingerprint="$OCI_FINGERPRINT"
+    export TF_VAR_oci_private_key="$OCI_PRIVATE_KEY"
+    export TF_VAR_oci_compartment_id="$OCI_COMPARTMENT_ID"
+    cd terraform/providers/oci
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-**Repository Settings > Secrets and variables > Actions** — add all four secrets above.
+=== "GCP"
 
-### 5. Set a budget alert
+    ```bash
+    export TF_VAR_gcp_project_id="$GCP_PROJECT_ID"
+    export TF_VAR_gcp_credentials="$GCP_CREDENTIALS"
+    cd terraform/providers/gcp
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-In Azure Portal, go to **Cost Management + Billing > Budgets** and create a budget at e.g. $10.
+=== "Azure"
 
-### 6. Run
+    ```bash
+    export TF_VAR_azure_subscription_id="$AZURE_SUBSCRIPTION_ID"
+    export TF_VAR_azure_client_id="$AZURE_CLIENT_ID"
+    export TF_VAR_azure_client_secret="$AZURE_CLIENT_SECRET"
+    export TF_VAR_azure_tenant_id="$AZURE_TENANT_ID"
+    cd terraform/providers/azure
+    terraform init
+    terraform plan -var="run_id=test" -var='allowed_ssh_ips=["203.0.113.1/32"]'
+    ```
 
-Go to **Actions > Run Benchmarks > Run workflow**. Select provider `azure` and region `northeurope`.
-
-## Local Run (Cloud Provisioning)
-
-Run the full benchmark pipeline locally (provisions cloud instances, runs benchmarks, processes results):
-
-```bash
-# Hetzner
-export HCLOUD_TOKEN="your-token"
-./scripts/run-local.sh
-
-# AWS
-export AWS_ACCESS_KEY_ID="your-key"
-export AWS_SECRET_ACCESS_KEY="your-secret"
-PROVIDER=aws ./scripts/run-local.sh
-
-# OVHcloud
-export OVH_OPENSTACK_USERNAME="user-xxxxx"
-export OVH_OPENSTACK_PASSWORD="your-password"
-export OVH_CLOUD_PROJECT_ID="your-project-id"
-PROVIDER=ovhcloud ./scripts/run-local.sh
-
-# UpCloud
-export UPCLOUD_USERNAME="your-api-user"
-export UPCLOUD_PASSWORD="your-password"
-PROVIDER=upcloud ./scripts/run-local.sh
-
-# OCI
-export OCI_TENANCY_OCID="ocid1.tenancy.oc1..xxx"
-export OCI_USER_OCID="ocid1.user.oc1..xxx"
-export OCI_FINGERPRINT="aa:bb:cc:..."
-export OCI_PRIVATE_KEY="$(cat ~/.oci/oci_api_key.pem)"
-export OCI_COMPARTMENT_ID="ocid1.compartment.oc1..xxx"
-PROVIDER=oci ./scripts/run-local.sh
-
-# GCP
-export GCP_PROJECT_ID="your-project-id"
-export GCP_CREDENTIALS="$(cat /path/to/service-account-key.json)"
-PROVIDER=gcp ./scripts/run-local.sh
-
-# Azure
-export AZURE_SUBSCRIPTION_ID="your-subscription-id"
-export AZURE_CLIENT_ID="your-client-id"
-export AZURE_CLIENT_SECRET="your-client-secret"
-export AZURE_TENANT_ID="your-tenant-id"
-PROVIDER=azure ./scripts/run-local.sh
-```
-
-The script auto-detects your IP for the firewall/security group. It provisions, benchmarks, processes results, and prompts to destroy.
-
-## Local Run (No Cloud)
-
-To benchmark your own machine without cloud credentials:
-
-```bash
-sudo bash scripts/run-local-bench.sh
-```
-
-See [local-benchmark.md](local-benchmark.md) for details.
-
-## Verifying
-
-```bash
-cd terraform
-terraform init
-
-# Hetzner
-terraform plan -var="run_id=test" -var="hcloud_token=$HCLOUD_TOKEN" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-
-# AWS
-terraform plan -var="run_id=test" -var="cloud_provider=aws" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-
-# OVHcloud
-terraform plan -var="run_id=test" -var="cloud_provider=ovhcloud" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-
-# OCI
-terraform plan -var="run_id=test" -var="cloud_provider=oci" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-
-# GCP
-terraform plan -var="run_id=test" -var="cloud_provider=gcp" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-
-# Azure
-terraform plan -var="run_id=test" -var="cloud_provider=azure" -var='allowed_ssh_ips=["YOUR_IP/32"]'
-```
-
-## Troubleshooting
-
-See [Runbook](../help/runbook.md) for common issues and fixes.
+Problems are covered in the [Runbook](../help/runbook.md).
